@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý sinh viên - Demo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+    <h1>🎓 Hệ thống Quản lý Sinh viên</h1>
+    <nav>
+        <a href="/index.html">🏠 Trang chủ</a>
+    </nav>
+</header>
+
+<main>
+    <section class="form-section">
+        <h2>➕ Thêm sinh viên mới</h2>
+        <form id="studentForm">
+            <div class="input-group">
+                <input type="text" id="name" placeholder="Họ và tên sinh viên" required>
+                <input type="number" id="age" placeholder="Tuổi">
+                <input type="email" id="email" placeholder="Email liên hệ">
+            </div>
+            <button type="submit" class="add-btn">Thêm sinh viên</button>
+        </form>
+    </section>
+
+    <section class="list-section">
+        <h2>📋 Danh sách sinh viên</h2>
+        <ul id="studentList">
+            <li>Đang tải danh sách...</li>
+        </ul>
+    </section>
+</main>
+
+<footer>
+    © 2025 - Hệ thống quản lý sinh viên | Thiết kế bởi <strong>Nhóm 9 😎</strong>
+</footer>
+
+<script>
+const apiUrl = "/api/students";
+let editingId = null; // Lưu ID sinh viên đang được sửa
+
+document.getElementById("studentForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const student = {
+        name: document.getElementById("name").value.trim(),
+        age: parseInt(document.getElementById("age").value || 0),
+        email: document.getElementById("email").value.trim()
+    };
+
+    // Nếu đang sửa -> gửi PUT, nếu không -> POST
+    const method = editingId ? "PUT" : "POST";
+    const url = editingId ? `${apiUrl}/${editingId}` : apiUrl;
+
+    await fetch(url, {
+        method: method,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(student)
+    });
+
+    loadStudents();
+    e.target.reset();
+    editingId = null;
+
+    // Đổi lại nút về "Thêm sinh viên"
+    document.querySelector(".add-btn").textContent = "Thêm sinh viên";
+});
+
+async function loadStudents() {
+    try {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        const list = document.getElementById("studentList");
+        list.innerHTML = "";
+
+        if (data.length === 0) {
+            list.innerHTML = "<li>Chưa có sinh viên nào.</li>";
+            return;
+        }
+
+        data.forEach(s => {
+            const li = document.createElement("li");
+            li.innerHTML = `
+                <div class="student-info">
+                    <strong>${s.name}</strong> — ${s.age} tuổi<br>
+                    <small>${s.email}</small>
+                </div>
+                <div class="actions">
+                    <button class="edit-btn" onclick="editStudent(${s.id}, '${s.name}', ${s.age}, '${s.email}')">✏️ Sửa</button>
+                    <button class="delete-btn" onclick="deleteStudent(${s.id})">🗑️ Xóa</button>
+                </div>
+            `;
+            list.appendChild(li);
+        });
+    } catch (err) {
+        console.error(err);
+        document.getElementById("studentList").innerHTML = "<li>Lỗi khi tải danh sách.</li>";
+    }
+}
+
+async function deleteStudent(id) {
+    if (!confirm("Bạn có chắc muốn xóa sinh viên này?")) return;
+    await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+    loadStudents();
+}
+
+// 🧩 Hàm để chuyển form sang chế độ sửa
+function editStudent(id, name, age, email) {
+    document.getElementById("name").value = name;
+    document.getElementById("age").value = age;
+    document.getElementById("email").value = email;
+
+    editingId = id;
+    document.querySelector(".add-btn").textContent = "💾 Lưu thay đổi";
+}
+
+loadStudents();
+</script>
+</body>
+</html>
